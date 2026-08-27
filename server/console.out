@@ -1,0 +1,11 @@
+===========================================================
+  Scan Matcher logging server
+  Admin dashboard:  http://localhost:3000/
+  Admin password:   admin123  (set ADMIN_PASSWORD to change)
+  Scan write token: scanmatcher-2026  (set SCAN_WRITE_TOKEN to fix)
+  Database:         C:\Users\jmitchell\Desktop\ScanMatcherAndroid\server\data\scans.db
+  Request log:      C:\Users\jmitchell\Desktop\ScanMatcherAndroid\server\data\server.log
+===========================================================
+  Tip: per-request logs go to a file so the server can never
+  freeze on the Windows console (QuickEdit mode).
+===========================================================

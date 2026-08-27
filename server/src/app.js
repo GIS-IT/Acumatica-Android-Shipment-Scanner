@@ -58,11 +58,12 @@ function createApp({ db, adminPassword, writeToken, serverSecret, log = console.
   app.use(cors());
   app.use(express.json({ limit: '256kb' }));
 
-  // Simple request logger (ts, method, path, status, ms)
+  // Simple request logger (ts, method, path, status, ms) — written to the log
+  // file (non-blocking), never the console.
   app.use((req, res, next) => {
     const start = Date.now();
     res.on('finish', () => {
-      log(`${new Date().toISOString()} ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`);
+      log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`);
     });
     next();
   });

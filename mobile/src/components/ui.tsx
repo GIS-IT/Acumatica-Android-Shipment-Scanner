@@ -129,6 +129,7 @@ export function PrimaryButton({
       onPress={onPress}
       disabled={disabled || busy}
       activeOpacity={0.85}
+      focusable={false}
       style={[
         styles.primaryBtn,
         (disabled || busy) && styles.primaryBtnDisabled,
@@ -163,6 +164,7 @@ export function GhostButton({
       onPress={onPress}
       disabled={busy}
       activeOpacity={0.7}
+      focusable={false}
       style={[styles.ghostBtn, { borderColor: accent }, style]}
     >
       {busy ? (

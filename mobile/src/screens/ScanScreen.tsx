@@ -151,7 +151,26 @@ export default function ScanScreen({ settings, username, onSignOut, onOpenConfig
     }
   }, [phase, outcome, clearAndRefocus]);
 
+  // Ensure the Shipment field holds focus on mount (autoFocus can be flaky on
+  // some devices). Keeping a text input focused means a keyboard-wedge
+  // scanner's keystrokes + trailing Enter always land in a field instead of
+  // activating a focusable button (e.g. "Sign out") which would log the user
+  // out. ScanScreen remounts when the user switches tabs, so this also covers
+  // returning from Config.
+  useEffect(() => {
+    const t = setTimeout(() => shipmentRef.current?.focus(), 150);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Dedupe: a scanner's Enter can fire BOTH onKeyPress and onSubmitEditing for
+  // the same keystroke; only advance once per Enter.
+  const lastEnterRef = useRef(0);
+
   const handleSubmit = (field: 'shipment' | 'location' | 'inventory') => {
+    const now = Date.now();
+    if (now - lastEnterRef.current < 250) return;
+    lastEnterRef.current = now;
+
     if (field === 'shipment') locationRef.current?.focus();
     else if (field === 'location') inventoryRef.current?.focus();
     else inventoryRef.current?.blur();
@@ -160,6 +179,17 @@ export default function ScanScreen({ settings, username, onSignOut, onOpenConfig
       void runVerification({ shipmentNbr, locationId, inventoryId });
     }
   };
+
+  // Hardware keyboard (keyboard-wedge scanner) Enter detection — the reliable
+  // way to auto-advance when the field wasn't focused/tapped first. onSubmitEditing
+  // alone is unreliable for hardware Enter on Android.
+  const onKeyPress =
+    (field: 'shipment' | 'location' | 'inventory') =>
+    (e: { nativeEvent: { key: string } }) => {
+      if (e.nativeEvent.key === 'Enter') {
+        handleSubmit(field);
+      }
+    };
 
   const isMatch = outcome?.status === 'success';
 
@@ -184,7 +214,11 @@ export default function ScanScreen({ settings, username, onSignOut, onOpenConfig
               connected={configured}
               label={configured ? 'Ready' : 'Setup needed'}
             />
-            <TouchableOpacity onPress={onSignOut} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity
+              onPress={onSignOut}
+              focusable={false}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
               <Text style={[type.caption, { color: colors.textMuted, marginTop: 6, fontWeight: '600' }]}>
                 Sign out
               </Text>
@@ -263,6 +297,7 @@ export default function ScanScreen({ settings, username, onSignOut, onOpenConfig
                 style={styles.input}
                 value={shipmentNbr}
                 onChangeText={setShipmentNbr}
+                onKeyPress={onKeyPress('shipment')}
                 onSubmitEditing={() => handleSubmit('shipment')}
                 returnKeyType="next"
                 blurOnSubmit={false}
@@ -279,6 +314,7 @@ export default function ScanScreen({ settings, username, onSignOut, onOpenConfig
                 style={styles.input}
                 value={locationId}
                 onChangeText={setLocationId}
+                onKeyPress={onKeyPress('location')}
                 onSubmitEditing={() => handleSubmit('location')}
                 returnKeyType="next"
                 blurOnSubmit={false}
@@ -294,6 +330,7 @@ export default function ScanScreen({ settings, username, onSignOut, onOpenConfig
                 style={styles.input}
                 value={inventoryId}
                 onChangeText={setInventoryId}
+                onKeyPress={onKeyPress('inventory')}
                 onSubmitEditing={() => handleSubmit('inventory')}
                 returnKeyType="done"
                 placeholder="e.g. PAC40225"

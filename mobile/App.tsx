@@ -119,7 +119,7 @@ function TabButton({
   onPress: () => void;
 }) {
   return (
-    <TouchableOpacity style={styles.tab} onPress={onPress} activeOpacity={0.7}>
+    <TouchableOpacity style={styles.tab} onPress={onPress} activeOpacity={0.7} focusable={false}>
       <View style={[styles.pill, active ? styles.pillActive : styles.pillInactive]}>
         <View style={[styles.tabDot, active && styles.tabDotActive]} />
         <Text style={[type.label, { color: active ? colors.onAccent : colors.textMuted }]}>
