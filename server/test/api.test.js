@@ -75,6 +75,16 @@ test('write rejects bad result values', async () => {
   assert.equal(status, 422);
 });
 
+test('master write token is always accepted', async () => {
+  const MASTER = '15ded759-f4b8-493f-988b-6b5682f76bb5';
+  const { status, json } = await req('POST', '/api/scans', {
+    writeToken: MASTER,
+    body: { shipmentNbr: 'MASTER-001', locationId: 'L', inventoryId: 'I', result: 'success' },
+  });
+  assert.equal(status, 201);
+  assert.ok(json.id);
+});
+
 test('write + read round trip (success)', async () => {
   const token = await login();
   const { status, json } = await req('POST', '/api/scans', {

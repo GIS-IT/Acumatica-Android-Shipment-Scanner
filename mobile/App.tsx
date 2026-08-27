@@ -52,6 +52,12 @@ function App() {
     setSettings(await loadSettings());
   }, []);
 
+  const handleSaveServerUrl = useCallback(async (url: string) => {
+    if (!settings) return;
+    await saveSettings({ ...settings, serverUrl: url });
+    setSettings(await loadSettings());
+  }, [settings]);
+
   const handleAuthenticated = useCallback(async (auth: AuthSession) => {
     await saveSession(auth);
     setSession(auth);
@@ -69,7 +75,7 @@ function App() {
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.root}>
+      <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.root}>
         <View style={styles.content}>
           {tab === 'config' ? (
             <ConfigScreen
@@ -90,7 +96,7 @@ function App() {
             <LoginScreen
               serverUrl={settings?.serverUrl ?? ''}
               onAuthenticated={handleAuthenticated}
-              onOpenConfig={() => setTab('config')}
+              onSaveServerUrl={handleSaveServerUrl}
             />
           )}
         </View>

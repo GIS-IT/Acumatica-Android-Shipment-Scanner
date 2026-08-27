@@ -13,7 +13,7 @@ import {
   SectionHeader,
   StatusChip,
 } from '../components/ui';
-import { colors, sp, s as base, type } from '../theme';
+import { colors, radius, sp, s as base, type } from '../theme';
 import { AuthSession } from '../types';
 
 interface Props {
@@ -59,6 +59,8 @@ export default function ConfigScreen({ initial, deviceId, session, onSignOut, on
   const [acumTest, setAcumTest] = useState<TestState>({ kind: 'idle' });
   const [serverTest, setServerTest] = useState<TestState>({ kind: 'idle' });
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const isAdmin = !!session && session.username.toLowerCase() === 'admin';
 
   useEffect(() => setForm(initial), [initial]);
   useEffect(() => () => { if (savedTimer.current) clearTimeout(savedTimer.current); }, []);
@@ -126,46 +128,49 @@ export default function ConfigScreen({ initial, deviceId, session, onSignOut, on
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Acumatica */}
-        <Card>
-          <SectionHeader
-            title="Acumatica OData"
-            subtitle="OAuth client + Generic Inquiry used to verify scans"
-          />
-          <Field label="Base URL" value={form.acumaticaBase} onChangeText={set('acumaticaBase')}
-            autoCapitalize="none" autoCorrect={false} keyboardType="url"
-            placeholder="https://graphicinformationsystems.acumatica.com" />
-          <Field label="Client ID" value={form.clientId} onChangeText={set('clientId')}
-            autoCapitalize="none" autoCorrect={false} placeholder="OAuth client id" />
-          <SecretField label="Client secret" value={form.clientSecret} onChangeText={set('clientSecret')}
-            autoCapitalize="none" autoCorrect={false} />
-          <Field label="Scope" value={form.scope} onChangeText={set('scope')}
-            autoCapitalize="none" autoCorrect={false} placeholder="api offline_access" />
-          <Field label="OData endpoint" value={form.odataEndpoint} onChangeText={set('odataEndpoint')}
-            autoCapitalize="none" autoCorrect={false}
-            placeholder="/t/{Tenant}/api/odata/gi/{GI_Name}" />
-          <Field label="Username" value={form.username} onChangeText={set('username')}
-            autoCapitalize="none" autoCorrect={false} />
-          <SecretField label="Password" value={form.password} onChangeText={set('password')}
-            autoCapitalize="none" autoCorrect={false} />
-          <GhostButton title="Test Acumatica connection" onPress={testAcumatica} busy={acumTest.kind === 'busy'} style={styles.testBtn} />
-          <TestResult state={acumTest} />
-        </Card>
+        {/* Acumatica + Logging are admin-only */}
+        {isAdmin ? (
+          <>
+            <Card>
+              <SectionHeader
+                title="Acumatica OData"
+                subtitle="OAuth client + Generic Inquiry used to verify scans"
+              />
+              <Field label="Base URL" value={form.acumaticaBase} onChangeText={set('acumaticaBase')}
+                autoCapitalize="none" autoCorrect={false} keyboardType="url"
+                placeholder="https://graphicinformationsystems.acumatica.com" />
+              <Field label="Client ID" value={form.clientId} onChangeText={set('clientId')}
+                autoCapitalize="none" autoCorrect={false} placeholder="OAuth client id" />
+              <SecretField label="Client secret" value={form.clientSecret} onChangeText={set('clientSecret')}
+                autoCapitalize="none" autoCorrect={false} />
+              <Field label="Scope" value={form.scope} onChangeText={set('scope')}
+                autoCapitalize="none" autoCorrect={false} placeholder="api offline_access" />
+              <Field label="OData endpoint" value={form.odataEndpoint} onChangeText={set('odataEndpoint')}
+                autoCapitalize="none" autoCorrect={false}
+                placeholder="/t/{Tenant}/api/odata/gi/{GI_Name}" />
+              <Field label="Username" value={form.username} onChangeText={set('username')}
+                autoCapitalize="none" autoCorrect={false} />
+              <SecretField label="Password" value={form.password} onChangeText={set('password')}
+                autoCapitalize="none" autoCorrect={false} />
+              <GhostButton title="Test Acumatica connection" onPress={testAcumatica} busy={acumTest.kind === 'busy'} style={styles.testBtn} />
+              <TestResult state={acumTest} />
+            </Card>
 
-        {/* Logging */}
-        <Card style={styles.cardGap}>
-          <SectionHeader
-            title="Logging server"
-            subtitle="Records every scan for the admin dashboard"
-          />
-          <Field label="Server URL" value={form.serverUrl} onChangeText={set('serverUrl')}
-            autoCapitalize="none" autoCorrect={false} keyboardType="url"
-            placeholder="http://192.168.1.50:3000" />
-          <SecretField label="Write token" value={form.writeToken} onChangeText={set('writeToken')}
-            autoCapitalize="none" autoCorrect={false} />
-          <GhostButton title="Test logging server" onPress={testLogging} busy={serverTest.kind === 'busy'} style={styles.testBtn} />
-          <TestResult state={serverTest} />
-        </Card>
+            <Card style={styles.cardGap}>
+              <SectionHeader
+                title="Logging server"
+                subtitle="Records every scan for the admin dashboard"
+              />
+              <Field label="Server URL" value={form.serverUrl} onChangeText={set('serverUrl')}
+                autoCapitalize="none" autoCorrect={false} keyboardType="url"
+                placeholder="http://192.168.1.50:3000" />
+              <SecretField label="Write token" value={form.writeToken} onChangeText={set('writeToken')}
+                autoCapitalize="none" autoCorrect={false} />
+              <GhostButton title="Test logging server" onPress={testLogging} busy={serverTest.kind === 'busy'} style={styles.testBtn} />
+              <TestResult state={serverTest} />
+            </Card>
+          </>
+        ) : null}
 
         {/* Device */}
         <Card style={styles.cardGap}>
@@ -190,9 +195,16 @@ export default function ConfigScreen({ initial, deviceId, session, onSignOut, on
               </Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[type.body, { color: colors.text, fontWeight: '600' }]}>
-                {session?.username ?? 'Not signed in'}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.sm }}>
+                <Text style={[type.body, { color: colors.text, fontWeight: '600' }]}>
+                  {session?.username ?? 'Not signed in'}
+                </Text>
+                {isAdmin && (
+                  <View style={styles.adminBadge}>
+                    <Text style={styles.adminBadgeText}>Admin</Text>
+                  </View>
+                )}
+              </View>
               <Text style={[type.caption, { color: colors.textMuted, marginTop: 1 }]}>
                 {session ? 'Scanning as this user' : 'Sign in on the Scan tab to verify shipments'}
               </Text>
@@ -241,4 +253,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  adminBadge: {
+    backgroundColor: colors.accentSoft,
+    borderWidth: 1,
+    borderColor: colors.accentBorder,
+    borderRadius: radius.pill,
+    paddingHorizontal: sp.sm,
+    paddingVertical: 2,
+  },
+  adminBadgeText: { color: colors.accent, fontSize: 11, fontWeight: '800' },
 });

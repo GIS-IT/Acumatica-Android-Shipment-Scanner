@@ -1,19 +1,27 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AuthSession } from '../types';
 import { AuthError, loginUser, registerUser } from '../api/authClient';
-import { Card, Field, GhostButton, PrimaryButton, SecretField, StatusChip } from '../components/ui';
+import {
+  Card,
+  Field,
+  GhostButton,
+  PrimaryButton,
+  SecretField,
+  SectionHeader,
+  StatusChip,
+} from '../components/ui';
 import { colors, radius, sp, s as base, type } from '../theme';
 
 interface Props {
   serverUrl: string;
   onAuthenticated: (session: AuthSession) => void;
-  onOpenConfig: () => void;
+  onSaveServerUrl: (url: string) => Promise<void>;
 }
 
 type Mode = 'login' | 'register';
 
-export default function LoginScreen({ serverUrl, onAuthenticated, onOpenConfig }: Props) {
+export default function LoginScreen({ serverUrl, onAuthenticated, onSaveServerUrl }: Props) {
   const [mode, setMode] = useState<Mode>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -21,15 +29,44 @@ export default function LoginScreen({ serverUrl, onAuthenticated, onOpenConfig }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const noServer = !serverUrl;
+  const [url, setUrl] = useState(serverUrl);
+  const [savingUrl, setSavingUrl] = useState(false);
+  const [urlSaved, setUrlSaved] = useState(false);
+  const [urlError, setUrlError] = useState<string | null>(null);
+
+  const hasServerUrl = !!serverUrl;
+
+  useEffect(() => {
+    setUrl(serverUrl);
+    setUrlSaved(false);
+    setUrlError(null);
+  }, [serverUrl]);
 
   const switchMode = (m: Mode) => {
     setMode(m);
     setError(null);
   };
 
+  const saveServerUrl = async () => {
+    const trimmed = url.trim();
+    if (!trimmed) {
+      setUrlError('Enter the logging server URL');
+      return;
+    }
+    setSavingUrl(true);
+    setUrlError(null);
+    try {
+      await onSaveServerUrl(trimmed);
+      setUrlSaved(true);
+    } catch {
+      setUrlError('Could not save the server URL');
+    } finally {
+      setSavingUrl(false);
+    }
+  };
+
   const submit = async () => {
-    if (noServer) return;
+    if (!hasServerUrl) return;
     const uname = username.trim();
     if (!uname) {
       setError('Enter your username');
@@ -73,18 +110,45 @@ export default function LoginScreen({ serverUrl, onAuthenticated, onOpenConfig }
           </View>
         </View>
 
-        {noServer ? (
-          <Card style={{ marginTop: sp.xl, alignItems: 'center', paddingVertical: sp.xxl }}>
-            <Text style={[type.heading, { color: colors.text, textAlign: 'center' }]}>
-              Logging server not configured
+        {/* Logging server (bootstrap before sign-in) */}
+        <Card style={{ marginTop: sp.xl }}>
+          <SectionHeader
+            title="Logging server"
+            subtitle="Where your scans are recorded and your account lives"
+          />
+          <Field
+            label="Server URL"
+            value={url}
+            onChangeText={t => {
+              setUrl(t);
+              setUrlSaved(false);
+              setUrlError(null);
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            placeholder="http://192.168.1.50:3000"
+          />
+          <GhostButton title="Save server URL" onPress={saveServerUrl} busy={savingUrl} style={styles.testBtn} />
+          {urlSaved && (
+            <View style={{ marginTop: sp.md }}>
+              <StatusChip tone="ok" label="Server URL saved" />
+            </View>
+          )}
+          {urlError && (
+            <Text style={[type.caption, { color: colors.danger, marginTop: sp.md, lineHeight: 17 }]}>
+              {urlError}
             </Text>
-            <Text style={[type.body, { color: colors.textDim, textAlign: 'center', marginTop: sp.sm, lineHeight: 21 }]}>
-              Set the logging server URL in Settings first so you can create your account.
+          )}
+          {hasServerUrl && (
+            <Text style={[type.caption, { color: colors.textMuted, marginTop: sp.md }]}>
+              Using: <Text style={styles.mono}>{serverUrl}</Text>
             </Text>
-            <PrimaryButton title="Open Settings" onPress={onOpenConfig} style={{ marginTop: sp.xl, alignSelf: 'stretch' }} />
-          </Card>
-        ) : (
-          <Card style={{ marginTop: sp.xl }}>
+          )}
+        </Card>
+
+        {hasServerUrl ? (
+          <Card style={{ marginTop: sp.lg }}>
             {/* Mode switch */}
             <View style={styles.seg}>
               <SegButton label="Sign in" active={mode === 'login'} onPress={() => switchMode('login')} />
@@ -140,6 +204,10 @@ export default function LoginScreen({ serverUrl, onAuthenticated, onOpenConfig }
               </View>
             )}
           </Card>
+        ) : (
+          <Text style={[type.caption, styles.hint, { color: colors.textMuted }]}>
+            Save the server URL above to create your account and sign in.
+          </Text>
         )}
 
         <Text style={[type.caption, styles.footnote, { color: colors.textMuted }]}>
@@ -185,5 +253,8 @@ const styles = StyleSheet.create({
     borderColor: colors.accentBorder,
     backgroundColor: colors.accentSoft,
   },
+  testBtn: { alignSelf: 'flex-start', marginTop: sp.xs },
+  mono: { fontFamily: 'monospace', color: colors.accent },
+  hint: { textAlign: 'center', marginTop: sp.lg },
   footnote: { textAlign: 'center', marginTop: sp.lg },
 });

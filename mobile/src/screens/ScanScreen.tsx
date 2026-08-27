@@ -146,7 +146,7 @@ export default function ScanScreen({ settings, username, onSignOut, onOpenConfig
   // Auto-verify once the third scan completes; auto-clear after a few seconds.
   useEffect(() => {
     if (phase === 'done' && outcome) {
-      const t = setTimeout(() => clearAndRefocus(), 4000);
+      const t = setTimeout(() => clearAndRefocus(), 8000);
       return () => clearTimeout(t);
     }
   }, [phase, outcome, clearAndRefocus]);
@@ -173,7 +173,7 @@ export default function ScanScreen({ settings, username, onSignOut, onOpenConfig
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={[type.title, { color: colors.text }]}>Scan Matcher</Text>
+            <Text style={[type.title, { color: colors.text }]}>GIS Scan Matcher</Text>
             <Text style={[type.caption, { color: colors.textMuted, marginTop: 2 }]}>
               Signed in as {username}
               {settings?.deviceName ? ` · ${settings.deviceName}` : ''}
@@ -356,8 +356,7 @@ export default function ScanScreen({ settings, username, onSignOut, onOpenConfig
             )}
 
             <Text style={[type.caption, styles.footer, { color: colors.textMuted }]}>
-              Every scan is recorded for the admin team. Matching tolerates case
-              and leading zeros on shipment numbers.
+              Matching tolerates case and leading zeros on shipment numbers.
             </Text>
           </>
         )}
