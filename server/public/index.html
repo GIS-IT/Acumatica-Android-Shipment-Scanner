@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Scan Matcher · Admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='5' width='3' height='14' rx='1' fill='%2338BDF8'/%3E%3Crect x='7' y='5' width='2' height='14' rx='1' fill='%2338BDF8'/%3E%3Crect x='11' y='5' width='4' height='14' rx='1' fill='%2338BDF8'/%3E%3Crect x='17' y='5' width='2' height='14' rx='1' fill='%2338BDF8'/%3E%3Crect x='21' y='5' width='2' height='14' rx='1' fill='%2338BDF8'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0B1220;
+    --surface: #111A2C;
+    --surface-2: #182342;
+    --surface-3: #1F2C4F;
+    --line: #22304E;
+    --line-2: #2E3F63;
+    --text: #F1F5F9;
+    --text-2: #A8B3C7;
+    --text-3: #6B7A96;
+    --accent: #38BDF8;
+    --accent-deep: #0EA5E9;
+    --ok: #34D399;
+    --bad: #F87171;
+    --warn: #FBBF24;
+    --ok-soft: rgba(52,211,153,.13);
+    --bad-soft: rgba(248,113,113,.12);
+    --accent-soft: rgba(56,189,248,.13);
+    --radius: 14px;
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font: 14px/1.5 var(--font);
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(56,189,248,.07), transparent 60%),
+      radial-gradient(800px 500px at -10% 110%, rgba(14,165,233,.05), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  button { font-family: inherit; }
+  .mono { font-family: var(--mono); }
+
+  /* ---------- Login ---------- */
+  #login {
+    min-height: 100vh;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .login-card {
+    width: 100%; max-width: 380px;
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 36px 32px;
+    box-shadow: var(--shadow);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 6px;
+  }
+  .brand-mark {
+    width: 44px; height: 44px; border-radius: 13px;
+    background: var(--accent-soft);
+    border: 1px solid var(--line-2);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-mark svg { width: 22px; height: 22px; }
+  .login-card h1 { margin: 4px 0 2px; font-size: 21px; font-weight: 700; }
+  .login-card .sub { color: var(--text-3); font-size: 13px; }
+  .login-field { margin-top: 26px; }
+  .login-field label {
+    display: block; font-size: 12px; font-weight: 600; letter-spacing: .4px;
+    text-transform: uppercase; color: var(--text-3); margin-bottom: 8px;
+  }
+  .pw-wrap { position: relative; }
+  .pw-wrap input {
+    width: 100%; padding: 13px 76px 13px 14px;
+    background: var(--surface-3); border: 1.5px solid var(--line-2);
+    border-radius: 11px; color: var(--text); font-size: 15px;
+    outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  .pw-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,.18); }
+  .pw-toggle {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: 0; color: var(--accent); font-size: 12px; font-weight: 700;
+    cursor: pointer; padding: 8px 6px;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border-radius: 11px; font-weight: 600; font-size: 14px;
+    border: 1px solid transparent; cursor: pointer;
+    transition: transform .05s, opacity .15s, border-color .15s, background .15s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn-primary {
+    width: 100%; margin-top: 20px; padding: 13px;
+    background: linear-gradient(180deg, var(--accent), var(--accent-deep));
+    color: #06283B; font-weight: 700; font-size: 15px;
+    box-shadow: 0 8px 20px rgba(14,165,233,.3);
+  }
+  .login-err { min-height: 20px; margin-top: 12px; font-size: 13px; color: var(--bad); }
+
+  /* ---------- App shell ---------- */
+  #app { display: none; }
+  header.top {
+    position: sticky; top: 0; z-index: 20;
+    backdrop-filter: blur(12px);
+    background: rgba(11,18,32,.82);
+    border-bottom: 1px solid var(--line);
+  }
+  .top-inner {
+    max-width: 1280px; margin: 0 auto; padding: 14px 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .top-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .top-left .brand-mark { width: 38px; height: 38px; border-radius: 11px; }
+  .top-left h1 { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .top-left .crumb { color: var(--text-3); font-size: 12px; margin-top: 1px; white-space: nowrap; }
+  .live {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 12px; font-weight: 600; color: var(--ok);
+    background: var(--ok-soft); border: 1px solid rgba(52,211,153,.3);
+    border-radius: 999px; padding: 5px 12px; white-space: nowrap;
+  }
+  .live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+  .btn-ghost {
+    background: var(--surface-2); border-color: var(--line-2); color: var(--text-2);
+    padding: 9px 14px;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--text); }
+  .btn-danger { color: var(--bad); }
+  .btn-danger:hover { border-color: var(--bad); }
+  .icon { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 22px; }
+
+  /* ---------- Stats ---------- */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px;
+    display: flex; flex-direction: column; gap: 12px;
+    transition: border-color .15s, transform .15s;
+  }
+  .stat:hover { border-color: var(--line-2); transform: translateY(-1px); }
+  .stat .k { display: flex; align-items: center; gap: 8px; color: var(--text-3); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; font-weight: 600; }
+  .stat .k .swatch { width: 8px; height: 8px; border-radius: 3px; }
+  .stat .v { font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: -.5px; }
+  .stat .v small { font-size: 15px; font-weight: 700; color: var(--text-3); margin-left: 2px; }
+  .stat .delta { font-size: 12px; color: var(--text-3); }
+  .meter { height: 5px; background: var(--surface-3); border-radius: 99px; overflow: hidden; }
+  .meter > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent-deep), var(--accent)); }
+
+  /* ---------- Panels ---------- */
+  .panel {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); margin-top: 16px; overflow: hidden;
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 16px 18px; border-bottom: 1px solid var(--line);
+  }
+  .panel-head h2 { margin: 0; font-size: 14px; font-weight: 700; }
+  .panel-head .hint { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .panel-body { padding: 18px; }
+
+  /* ---------- Chart ---------- */
+  .chart { display: flex; align-items: flex-end; gap: 18px; height: 180px; padding: 6px 4px 0; }
+  .chart .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end; }
+  .chart .bars { display: flex; align-items: flex-end; gap: 4px; height: 148px; }
+  .chart .bar { width: 16px; border-radius: 5px 5px 2px 2px; transition: height .4s ease; }
+  .chart .bar.ok { background: linear-gradient(180deg, var(--ok), rgba(52,211,153,.55)); }
+  .chart .bar.bad { background: linear-gradient(180deg, var(--bad), rgba(248,113,113,.5)); }
+  .chart .bar:hover { filter: brightness(1.15); }
+  .chart .day { font-size: 11px; color: var(--text-3); }
+  .chart .day.today { color: var(--accent); font-weight: 700; }
+  .chart-total { display: inline-flex; font-size: 11px; color: var(--text-2); font-weight: 600; min-width: 26px; text-align: center; }
+  .legend { display: flex; gap: 16px; margin-top: 12px; font-size: 12px; color: var(--text-2); }
+  .legend i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+
+  /* ---------- Filters ---------- */
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .search {
+    position: relative; flex: 1; min-width: 240px;
+  }
+  .search .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-3); }
+  .search input {
+    width: 100%; padding: 10px 14px 10px 36px;
+    background: var(--surface-2); border: 1.5px solid var(--line-2);
+    border-radius: 10px; color: var(--text); font-size: 14px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,.16); }
+  .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button {
+    background: none; border: 0; color: var(--text-3); font-size: 13px; font-weight: 600;
+    padding: 7px 14px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: background .15s, color .15s;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button.active { background: var(--surface-3); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  .seg button.active .pill-count { color: var(--accent); }
+  .seg .sep { width: 1px; background: var(--line-2); margin: 6px 4px; }
+  .date { display: inline-flex; align-items: center; gap: 8px; }
+  .date input {
+    padding: 10px 12px; background: var(--surface-2); border: 1.5px solid var(--line-2);
+    border-radius: 10px; color: var(--text); font-size: 13px; outline: none;
+    color-scheme: dark;
+  }
+  .date input:focus { border-color: var(--accent); }
+
+  /* ---------- Table ---------- */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 980px; }
+  th {
+    text-align: left; padding: 12px 16px; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .6px; color: var(--text-3);
+    background: var(--surface-2); border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  td {
+    padding: 13px 16px; border-bottom: 1px solid var(--line);
+    font-size: 13px; color: var(--text-2); vertical-align: middle;
+  }
+  tr:hover td { background: rgba(56,189,248,.04); }
+  tr:last-child td { border-bottom: 0; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .3px;
+  }
+  .pill .pdot { width: 6px; height: 6px; border-radius: 50%; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.ok .pdot { background: var(--ok); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.bad .pdot { background: var(--bad); }
+  .code { font-family: var(--mono); font-size: 12.5px; color: var(--text); background: var(--surface-2); padding: 3px 8px; border-radius: 7px; display: inline-block; }
+  .detail { max-width: 300px; }
+  .detail p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .detail .sub { color: var(--text-3); font-size: 12px; }
+  .empty { padding: 48px 20px; text-align: center; color: var(--text-3); }
+  .empty .glyph { font-size: 34px; margin-bottom: 10px; opacity: .6; }
+
+  /* ---------- Pagination ---------- */
+  .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; flex-wrap: wrap; }
+  .pager .info { color: var(--text-3); font-size: 13px; }
+  .pager .controls { display: flex; align-items: center; gap: 8px; }
+  .pager select {
+    padding: 8px 10px; background: var(--surface-2); border: 1.5px solid var(--line-2);
+    border-radius: 10px; color: var(--text); font-size: 13px; outline: none; color-scheme: dark;
+  }
+
+  /* ---------- Toast ---------- */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface-3); border: 1px solid var(--line-2); color: var(--text);
+    padding: 12px 18px; border-radius: 12px; font-size: 13px; box-shadow: var(--shadow);
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50;
+    max-width: 90vw;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.err { border-color: rgba(248,113,113,.5); color: #FECACA; }
+
+  /* ---------- Footer ---------- */
+  .foot { max-width: 1280px; margin: 26px auto 40px; padding: 0 22px; color: var(--text-3); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+  @media (max-width: 640px) {
+    .top-inner { flex-wrap: wrap; }
+    .top-actions { flex-wrap: wrap; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================ LOGIN ============================ -->
+<div id="login">
+  <form class="login-card" onsubmit="event.preventDefault(); login();">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none"><g fill="#38BDF8"><rect x="2" y="5" width="3" height="14" rx="1"/><rect x="7" y="5" width="2" height="14" rx="1"/><rect x="11" y="5" width="4" height="14" rx="1"/><rect x="17" y="5" width="2" height="14" rx="1"/><rect x="21" y="5" width="2" height="14" rx="1"/></g></svg>
+      </div>
+      <div>
+        <h1>Scan Matcher</h1>
+        <div class="sub">Shipment verification · Admin console</div>
+      </div>
+    </div>
+    <div class="login-field">
+      <label for="pw">Admin password</label>
+      <div class="pw-wrap">
+        <input id="pw" type="password" placeholder="Enter admin password" autocomplete="current-password" />
+        <button type="button" class="pw-toggle" id="pwToggle">Show</button>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary" id="loginBtn">Sign in</button>
+    <div class="login-err" id="loginErr"></div>
+  </form>
+</div>
+
+<!-- ============================ APP ============================ -->
+<div id="app">
+  <header class="top">
+    <div class="top-inner">
+      <div class="top-left">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none"><g fill="#38BDF8"><rect x="2" y="5" width="3" height="14" rx="1"/><rect x="7" y="5" width="2" height="14" rx="1"/><rect x="11" y="5" width="4" height="14" rx="1"/><rect x="17" y="5" width="2" height="14" rx="1"/><rect x="21" y="5" width="2" height="14" rx="1"/></g></svg>
+        </div>
+        <div>
+          <h1>Scan Matcher</h1>
+          <div class="crumb">Verification log &nbsp;·&nbsp; <span id="updatedAt">—</span></div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="live"><span class="dot"></span> Live</span>
+        <button class="btn btn-ghost" id="refreshBtn" title="Refresh data">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg> Refresh
+        </button>
+        <a class="btn btn-ghost" id="exportBtn" href="#" title="Download as CSV">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Export
+        </a>
+        <button class="btn btn-ghost btn-danger" id="logoutBtn" title="Sign out">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Stats -->
+    <section class="stats" id="stats"></section>
+
+    <!-- Trend chart -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Scan volume — last 7 days</h2>
+          <div class="hint">Verified matches vs mismatches per day</div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart" id="chart"></div>
+        <div class="legend">
+          <span><i style="background:var(--ok)"></i>Match</span>
+          <span><i style="background:var(--bad)"></i>Mismatch</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filters -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Scan records</h2>
+          <div class="hint" id="resultCount">—</div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="filters">
+          <div class="search">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="fQ" placeholder="Search shipment, location, inventory, user, device, reason…" />
+          </div>
+          <div class="seg" id="segResult">
+            <button data-v="" class="active">All</button>
+            <span class="sep"></span>
+            <button data-v="success">Match</button>
+            <button data-v="failure">Mismatch</button>
+          </div>
+          <div class="date">
+            <input id="fFrom" type="date" title="From date" />
+            <span style="color:var(--text-3)">→</span>
+            <input id="fTo" type="date" title="To date" />
+          </div>
+          <button class="btn btn-primary" id="applyBtn" style="width:auto;padding:10px 20px;margin:0">Apply</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th><th>Result</th><th>User</th><th>Shipment</th><th>Location</th><th>Inventory</th>
+              <th>Device</th><th>Details</th><th>ms</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span class="info" id="pageInfo"></span>
+        <span class="controls">
+          <select id="pageSize">
+            <option value="25">25 / page</option>
+            <option value="50" selected>50 / page</option>
+            <option value="100">100 / page</option>
+          </select>
+          <button class="btn btn-ghost" id="prevBtn">← Prev</button>
+          <button class="btn btn-ghost" id="nextBtn">Next →</button>
+        </span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Scan Matcher Admin · Scan verification audit log</span>
+    <span>Auto-refreshes every 30s</span>
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const state = { token: null, page: 0, pageSize: 50, total: 0, result: '' };
+
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTs = ms => new Date(ms).toLocaleString(undefined, { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+
+function toast(msg, isErr) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = isErr ? 'show err' : 'show';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.className = '', 3200);
+}
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+  if (state.token) headers.Authorization = 'Bearer ' + state.token;
+  const r = await fetch(path, Object.assign({}, opts, { headers }));
+  if (r.status === 401) { logout(); throw new Error('Session expired'); }
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error || r.statusText);
+  return body;
+}
+
+function params() {
+  const p = new URLSearchParams();
+  const q = $('fQ').value.trim(); if (q) p.set('q', q);
+  if (state.result) p.set('result', state.result);
+  const from = $('fFrom').value; if (from) p.set('from', new Date(from + 'T00:00:00').getTime());
+  const to = $('fTo').value; if (to) p.set('to', new Date(to + 'T23:59:59').getTime());
+  p.set('limit', state.pageSize); p.set('offset', state.page * state.pageSize);
+  return p;
+}
+
+/* ---------- render: stats ---------- */
+function renderStats(s) {
+  const rate = s.successRate == null ? null : s.successRate;
+  const okTone = rate == null ? '—' : rate >= 90 ? 'var(--ok)' : rate >= 70 ? 'var(--warn)' : 'var(--bad)';
+  $('stats').innerHTML = `
+    <div class="stat">
+      <div class="k"><span class="swatch" style="background:var(--accent)"></span>Total scans</div>
+      <div class="v">${s.total.toLocaleString()}</div>
+      <div class="delta">All time (current filter)</div>
+    </div>
+    <div class="stat">
+      <div class="k"><span class="swatch" style="background:var(--ok)"></span>Verified match</div>
+      <div class="v" style="color:var(--ok)">${s.success.toLocaleString()}</div>
+      <div class="delta">${s.successRate == null ? '—' : s.successRate + '%'} of all scans</div>
+    </div>
+    <div class="stat">
+      <div class="k"><span class="swatch" style="background:var(--bad)"></span>Mismatches</div>
+      <div class="v" style="color:var(--bad)">${s.failures.toLocaleString()}</div>
+      <div class="delta">${s.failures ? (s.failures / (s.total || 1) * 100).toFixed(1) + '%' : '0%'} of all scans</div>
+    </div>
+    <div class="stat">
+      <div class="k"><span class="swatch" style="background:${okTone === '—' ? 'var(--text-3)' : okTone}"></span>Success rate</div>
+      <div class="v">${rate == null ? '—' : rate + '<small>%</small>'}</div>
+      <div class="meter"><i style="width:${rate == null ? 0 : rate}%;background:linear-gradient(90deg,${okTone === '—' ? 'var(--line-2)' : okTone},${okTone === '—' ? 'var(--line-2)' : okTone})"></i></div>
+    </div>
+    <div class="stat">
+      <div class="k"><span class="swatch" style="background:var(--accent)"></span>Matches today</div>
+      <div class="v" style="color:var(--accent)">${s.scansToday.toLocaleString()}</div>
+      <div class="delta">since 00:00 local</div>
+    </div>`;
+}
+
+/* ---------- render: chart ---------- */
+function renderChart(series) {
+  const max = Math.max(1, ...series.map(d => d.total));
+  const todayKey = new Date().toLocaleDateString('en-CA');
+  const cols = series.map(d => {
+    const pct = n => Math.round(n / max * 148);
+    const isToday = d.date === todayKey;
+    return `
+      <div class="col">
+        <span class="chart-total">${d.total || ''}</span>
+        <div class="bars">
+          <div class="bar ok" style="height:${pct(d.success)}px" title="${d.date} · ${d.success} match"></div>
+          <div class="bar bad" style="height:${pct(d.failure)}px" title="${d.date} · ${d.failure} mismatch"></div>
+        </div>
+        <span class="day ${isToday ? 'today' : ''}">${d.date.slice(5).replace('-', '/')}</span>
+      </div>`;
+  }).join('');
+  $('chart').innerHTML = cols;
+}
+
+/* ---------- render: table ---------- */
+function pill(r) {
+  return r === 'success'
+    ? '<span class="pill ok"><span class="pdot"></span>Match</span>'
+    : '<span class="pill bad"><span class="pdot"></span>Mismatch</span>';
+}
+function renderRows(rows) {
+  const tbody = $('rows');
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty"><div class="glyph">◍</div>No scan records match your filters.</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    let detail;
+    if (r.result === 'success' && r.matched) {
+      const m = r.matched;
+      const bits = [m.status ? 'status ' + m.status : '', m.customerName ? m.customerName : ''];
+      const sub = [m.shipmentType ? 'type ' + m.shipmentType : '', m.lineNbr != null ? 'line ' + m.lineNbr : '', m.qty != null ? 'qty ' + m.qty : ''].filter(Boolean).join(' · ');
+      detail = `<div class="detail"><p style="color:var(--ok)">✓ ${esc(m.shipmentNbr)} ${esc(bits.filter(Boolean).join(' · '))}</p><div class="sub">${esc(sub)}</div></div>`;
+    } else {
+      detail = `<div class="detail"><p style="color:#FCA5A5">${esc(r.failureReason || '(no reason)')}</p><div class="sub">${esc(r.errorKind || '')}</div></div>`;
+    }
+    return `<tr>
+      <td class="mono" style="color:var(--text-3);white-space:nowrap">${fmtTs(r.ts)}</td>
+      <td>${pill(r.result)}</td>
+      <td style="font-weight:600">${r.username ? `<span class="code" style="color:var(--accent)">${esc(r.username)}</span>` : '<span class="detail sub">—</span>'}</td>
+      <td><span class="code">${esc(r.shipmentNbr) || '—'}</span></td>
+      <td><span class="code">${esc(r.locationId) || '—'}</span></td>
+      <td><span class="code">${esc(r.inventoryId) || '—'}</span></td>
+      <td style="color:var(--text-3)">${esc(r.deviceName || r.deviceId || '—')}</td>
+      <td>${detail}</td>
+      <td class="mono" style="color:var(--text-3)">${r.durationMs ?? '—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+/* ---------- load ---------- */
+async function load(showToast) {
+  try {
+    const [list, stats, series] = await Promise.all([
+      api('/api/scans?' + params()),
+      api('/api/scans/stats?' + params()),
+      api('/api/scans/timeseries?days=7'),
+    ]);
+    state.total = list.total;
+    renderStats(stats);
+    renderChart(series);
+    renderRows(list.rows);
+    $('updatedAt').textContent = 'updated ' + new Date().toLocaleTimeString();
+    $('resultCount').textContent = list.total.toLocaleString() + ' records in current filter';
+    const from = state.page * state.pageSize + 1;
+    const to = Math.min((state.page + 1) * state.pageSize, state.total);
+    $('pageInfo').textContent = state.total ? `Showing ${from}–${to} of ${state.total.toLocaleString()}` : 'No records';
+    $('prevBtn').disabled = state.page === 0;
+    $('nextBtn').disabled = to >= state.total;
+    $('exportBtn').href = '/api/scans/export.csv?' + params();
+    if (showToast) toast('Data refreshed');
+  } catch (e) {
+    $('rows').innerHTML = `<tr><td colspan="9"><div class="empty"><div class="glyph">⚠</div>${esc(e.message)}</div></td></tr>`;
+  }
+}
+
+/* ---------- auth ---------- */
+async function login() {
+  const pw = $('pw').value;
+  const btn = $('loginBtn');
+  btn.disabled = true; btn.textContent = 'Signing in…'; $('loginErr').textContent = '';
+  try {
+    const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw }) });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('Wrong password');
+    state.token = b.token;
+    localStorage.setItem('sm_token', state.token);
+    showApp();
+    load();
+  } catch (e) {
+    $('loginErr').textContent = e.message === 'Wrong password' ? 'Incorrect password — try again.' : e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Sign in';
+  }
+}
+function showApp() {
+  $('login').style.display = 'none';
+  $('app').style.display = 'block';
+}
+function logout() {
+  state.token = null;
+  localStorage.removeItem('sm_token');
+  $('app').style.display = 'none';
+  $('login').style.display = 'flex';
+  $('pw').value = '';
+}
+
+/* ---------- wiring ---------- */
+$('pwToggle').onclick = () => {
+  const pw = $('pw');
+  pw.type = pw.type === 'password' ? 'text' : 'password';
+  $('pwToggle').textContent = pw.type === 'password' ? 'Show' : 'Hide';
+};
+$('logoutBtn').onclick = logout;
+$('refreshBtn').onclick = () => load(true);
+$('applyBtn').onclick = () => { state.page = 0; load(); };
+$('fQ').addEventListener('keydown', e => { if (e.key === 'Enter') { state.page = 0; load(); } });
+$('prevBtn').onclick = () => { if (state.page > 0) { state.page--; load(); } };
+$('nextBtn').onclick = () => { state.page++; load(); };
+$('pageSize').onchange = e => { state.pageSize = Number(e.target.value); state.page = 0; load(); };
+$('segResult').querySelectorAll('button').forEach(b => {
+  b.onclick = () => {
+    $('segResult').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.result = b.dataset.v;
+    state.page = 0;
+    load();
+  };
+});
+setInterval(() => { if (state.token) load(); }, 30000);
+
+const saved = localStorage.getItem('sm_token');
+if (saved) {
+  state.token = saved;
+  api('/api/scans?limit=1').then(() => { showApp(); load(); }).catch(() => logout());
+} else {
+  $('login').style.display = 'flex';
+  $('pw').focus();
+}
+</script>
+</body>
+</html>

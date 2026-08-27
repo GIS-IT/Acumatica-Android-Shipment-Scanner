@@ -1,0 +1,1 @@
+{"shipmentNbr":"TEST-1","locationId":"MAIN","inventoryId":"A-100","result":"success","matched":{"shipmentNbr":"TEST-1"},"details":{"checks":[],"durationMs":10},"deviceId":"dev-test","deviceName":"probe","durationMs":10,"ts":1787761233000}
