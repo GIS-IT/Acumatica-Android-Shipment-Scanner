@@ -19,6 +19,7 @@ const DEFAULTS: Settings = {
   username: '',
   password: '',
   deviceName: '',
+  soundEnabled: true,
 };
 
 function newUuid(): string {

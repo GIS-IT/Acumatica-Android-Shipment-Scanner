@@ -34,6 +34,8 @@ export interface Settings {
   password: string;
   /** Friendly name shown in the admin log. */
   deviceName: string;
+  /** Play a success/failure sound after each verification. */
+  soundEnabled: boolean;
 }
 
 /** The three values read from the barcode scanner. */

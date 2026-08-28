@@ -192,8 +192,13 @@ The app is optimized for **keyboard-wedge scanners** (Bluetooth/USB scanners
 that type the code and press Enter): focus starts on Shipment Nbr; each scan
 auto-advances to the next field; after the third scan the check runs
 automatically. A manual **Verify** button is the fallback. Feedback: vibration
-on success/failure, a match/mismatch banner that stays **8 seconds**, then the
-fields auto-clear and refocus.
+and a **success/failure sound** on verification, plus a match/mismatch banner
+that stays **8 seconds**, then the fields auto-clear and refocus.
+
+**Scan sounds** can be toggled off/on in Config → Device → **Scan sounds**.
+The sounds are bundled as Android resources (`res/raw/scan_success.mp3`,
+`res/raw/scan_failed.mp3` — sourced from `ScanSuccessful.mp3` /
+`ScanFailed.mp3` at the repo root) and play through `react-native-sound`.
 
 ### Scan matching tolerance
 

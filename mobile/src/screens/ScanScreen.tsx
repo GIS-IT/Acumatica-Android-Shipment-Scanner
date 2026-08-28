@@ -15,6 +15,7 @@ import { buildMatched, shipmentDisplay, verifyScan } from '../verify/verify';
 import { AcumaticaODataClient } from '../api/odataClient';
 import { postScanLog } from '../api/logClient';
 import { StoredSettings } from '../storage';
+import { playScanSound } from '../sound';
 import { Card, ConnectionPill, PrimaryButton, ResultMark } from '../components/ui';
 import { colors, radius, sp, s as base, type } from '../theme';
 
@@ -109,6 +110,10 @@ export default function ScanScreen({ settings, username, onSignOut, onOpenConfig
         vibrate([0, 120]);
       } else {
         vibrate([0, 300, 120, 300, 120, 300]);
+      }
+
+      if (settings.soundEnabled !== false) {
+        playScanSound(result.status === 'success');
       }
 
       // Fire-and-forget logging; never block the operator.

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Settings } from '../types';
 import { AcumaticaODataClient, describeAcumaticaError } from '../api/odataClient';
 import { testServer } from '../api/logClient';
@@ -66,6 +66,12 @@ export default function ConfigScreen({ initial, deviceId, session, onSignOut, on
   useEffect(() => () => { if (savedTimer.current) clearTimeout(savedTimer.current); }, []);
 
   const set = (key: keyof Settings) => (value: string) => {
+    setForm(f => ({ ...f, [key]: value }));
+    setSaved(false);
+    setSaveErr(null);
+  };
+
+  const setBool = (key: keyof Settings) => (value: boolean) => {
     setForm(f => ({ ...f, [key]: value }));
     setSaved(false);
     setSaveErr(null);
@@ -180,6 +186,21 @@ export default function ConfigScreen({ initial, deviceId, session, onSignOut, on
           />
           <Field label="Device name" value={form.deviceName} onChangeText={set('deviceName')}
             autoCapitalize="words" placeholder="Scan Gun 1" />
+
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[type.body, { color: colors.text, fontWeight: '600' }]}>Scan sounds</Text>
+              <Text style={[type.caption, { color: colors.textMuted, marginTop: 1, lineHeight: 17 }]}>
+                Play a success or failure sound after each verification
+              </Text>
+            </View>
+            <Switch
+              value={form.soundEnabled !== false}
+              onValueChange={setBool('soundEnabled')}
+              trackColor={{ false: colors.borderStrong, true: colors.accent }}
+              thumbColor={colors.white}
+            />
+          </View>
         </Card>
 
         {/* Account */}
@@ -262,4 +283,13 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   adminBadgeText: { color: colors.accent, fontSize: 11, fontWeight: '800' },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: sp.md,
+    marginTop: sp.md,
+    paddingTop: sp.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
 });

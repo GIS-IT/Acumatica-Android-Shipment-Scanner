@@ -29,6 +29,9 @@ Module map:
   URL bootstrap) screens
 - `src/storage.ts` — AsyncStorage settings + keychain credentials + session
   persistence
+- `src/sound.ts` — success/failure scan sound effects (`react-native-sound`,
+  mp3s in `android/app/src/main/res/raw/`), gated by the Config "Scan sounds"
+  toggle
 
 Commands:
 
